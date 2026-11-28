@@ -41,9 +41,11 @@ Recorded November 28, 2026:
 - [x] Application Health check reports OK.
 - [x] External HTTPS monitoring operational.
 - [x] No additional production agent or firewall configuration required.
-- [ ] Independent notification delivery validation.
+- [x] Effective contact-group assignment and notification rule matching validated.
+- [x] Problem notification delivery validated for both services.
+- [x] Recovery notification delivery validated for both services.
 
-The monitoring checks are operational. Notification delivery remains unverified and is a separate acceptance activity. Verify effective notification routing and actual problem and recovery delivery for both services using a controlled test that does not disrupt production.
+The monitoring checks and notification delivery are operational. On November 28, 2026, the operator confirmed successful notification testing for Website Availability and Application Health, including problem and recovery delivery. Monitoring and notification acceptance are complete. Repeat notification validation when routing or delivery settings change.
 
 Review service state, effective notification routing, and any outstanding monitoring exceptions during preventive maintenance. Configuration standards and repeatable onboarding procedures are maintained in the [homelab infrastructure repository](https://github.com/casual-loops/homelab-infrastructure). Live monitoring destinations, credentials, and sensitive topology must remain outside public documentation.
 
