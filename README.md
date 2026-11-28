@@ -110,6 +110,7 @@ The current protections include:
 7. Redirect depth and network timeouts are limited.
 8. The production container runs as a non-root user.
 9. The Compose configuration drops Linux capabilities and enables `no-new-privileges`.
+10. The Compose baseline uses a read-only root filesystem and a bounded writable `/tmp` mount.
 
 These controls reduce SSRF risk, but Domain Doctor should still be deployed as an Internet-facing service using defense-in-depth controls such as firewalling, rate limiting, logging, and isolation from private infrastructure.
 
@@ -140,6 +141,8 @@ By default, the development Compose stack exposes Domain Doctor on:
 http://localhost:8001
 ```
 
+The development Compose port is published on the host interfaces by default. Restrict the binding or network access when running on a shared or externally reachable machine. Development builds use the `domain-doctor:dev` image and configure Docker JSON log rotation. Production uses a separate version-pinned deployment.
+
 Stop it with:
 
 ```bash
@@ -159,7 +162,7 @@ python -m venv .venv
 Activate the environment, then install dependencies:
 
 ```bash
-python -m pip install -r requirements-dev.txt
+python -m pip install --require-hashes -r requirements-dev.txt
 ```
 
 Start the development server:
@@ -184,7 +187,9 @@ Run the suite with:
 python -m pytest -v
 ```
 
-GitHub Actions runs the test suite on pushes and pull requests to `main`.
+GitHub Actions runs the test suite on pushes and pull requests to `main`, installing dependencies with hash verification and checking dependency consistency.
+
+The Security workflow audits the production and development dependency locks and scans a freshly built container for vulnerabilities. It generates vulnerability reports and a CycloneDX software bill of materials. It is configured to run on pushes and pull requests to `main`, weekly, and on manual dispatch. Dependabot tracks Python, Docker, and GitHub Actions dependencies. See the [Maintenance Guide](docs/MAINTENANCE.md) for enforcement policy, exceptions, and operational review cadence.
 
 A separate GitHub Actions workflow builds and publishes container images to GitHub Container Registry. Main-branch builds publish the `main` image and version tags publish release images.
 
@@ -211,19 +216,25 @@ domain-doctor/
 │   ├── models.py
 │   ├── parity.py
 │   ├── presentation.py
+│   ├── rate_limit.py
 │   └── security.py
 ├── docs/
 │   ├── images/
 │   ├── EDUCATION.md
+│   ├── MAINTENANCE.md
 │   └── PRODUCTION.md
 ├── tests/
 ├── .github/
+│   ├── dependabot.yml
 │   └── workflows/
 │       ├── publish-container.yml
+│       ├── security.yml
 │       └── test.yml
 ├── Dockerfile
 ├── compose.yaml
+├── requirements.in
 ├── requirements.txt
+├── requirements-dev.in
 ├── requirements-dev.txt
 └── README.md
 ```
@@ -244,13 +255,13 @@ Caddy with automatic TLS
 Domain Doctor container bound to localhost
 ```
 
-Production consumes the container image published by GitHub Actions rather than building application source directly on the production server.
+Production consumes a versioned container image published by GitHub Actions rather than building application source directly on the production server. See the [Production Deployment Guide](docs/PRODUCTION.md) for the runtime baseline, release validation, and rollback procedure. External availability monitoring of the deployed service is provided by Checkmk; this is an operational control, not a continuous monitoring feature offered to Domain Doctor users.
 
 ## Current scope
 
 Domain Doctor v1.3 focuses on public web service diagnostics with address-family-aware execution, a Surface Matrix for IPv4 and IPv6 behavior, scanner capability detection, redirect visibility, and deterministic IPv4/IPv6 parity analysis.
 
-It does not currently provide continuous monitoring, historical uptime, account management, email DNS analysis, or multi-resolver DNS comparison.
+The application does not currently provide user-facing continuous monitoring, historical uptime, account management, email DNS analysis, or multi-resolver DNS comparison.
 
 Those capabilities may be considered for future releases rather than expanding the current release scope.
 
