@@ -49,7 +49,18 @@ Example:
 ```yaml
 services:
   app:
-    image: ghcr.io/casual-loops/domain-doctor:1.3.2
+    image: ghcr.io/casual-loops/domain-doctor:1.3.3
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
 ```
 
 ## Deployment procedure
@@ -61,9 +72,10 @@ cd /opt/domain-doctor
 sudo cp compose.yaml compose.yaml.bak-<previous-version>
 ```
 
-Update the image tag in `compose.yaml`, then pull and recreate only the application service:
+Update the image tag in `compose.yaml` and apply the runtime settings shown above while preserving any existing environment configuration. Validate the Compose configuration, then pull and recreate only the application service:
 
 ```bash
+sudo docker compose config --quiet
 sudo docker compose pull app
 sudo docker compose up -d app
 ```
@@ -76,7 +88,16 @@ curl -s http://127.0.0.1:8000/health
 sudo docker ps --format 'table {{.Names}}\t{{.Image}}'
 ```
 
-The health endpoint should report the expected application version.
+The health endpoint should report the expected application version. Verify the published release image with a vulnerability scan before deployment. Review remaining upstream findings and document any accepted exceptions privately.
+
+Verify runtime controls after deployment:
+
+```bash
+sudo docker inspect "$(sudo docker compose ps -q app)" \
+  --format 'User={{.Config.User}} ReadOnly={{.HostConfig.ReadonlyRootfs}} CapDrop={{json .HostConfig.CapDrop}} SecurityOpt={{json .HostConfig.SecurityOpt}}'
+```
+
+The application should run as a non-root user with a read-only root filesystem, all capabilities dropped, and no new privileges.
 
 ## Caddy and Content Security Policy
 
@@ -152,7 +173,7 @@ After deployment, verify all of the following:
 
 ## Rollback
 
-If the new application version fails validation, restore the previous versioned image in `compose.yaml` and recreate the application service:
+If the new application version fails validation, restore the backed-up `compose.yaml` (including the previous image and runtime settings) and recreate the application service:
 
 ```bash
 sudo docker compose pull app
