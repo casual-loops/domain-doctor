@@ -32,7 +32,7 @@ Pushes to `main` publish:
 
 ```text
 ghcr.io/casual-loops/domain-doctor:main
-ghcr.io/casual-loops/domain-doctor:sha-<commit>
+ghcr.io/casual-loops/domain-doctor:sha-<12-character-commit-sha>
 ```
 
 Version tags publish:
@@ -44,7 +44,7 @@ ghcr.io/casual-loops/domain-doctor:latest
 
 Production should remain pinned to a versioned image rather than the moving `main` or `latest` tags.
 
-Example:
+Production runtime baseline (example using the validated November 2026 release):
 
 ```yaml
 services:
@@ -62,6 +62,8 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m
 ```
+
+The repository root `compose.yaml` is a development configuration, not the production Compose file. Its development port binding and logging settings should not be assumed to describe the live production container. Preserve the production loopback binding, version pin, and runtime controls. The Dockerfile uses an unprivileged application user and hash-verified production dependencies. The maintenance branch also pins the Python base image by digest for subsequent builds; this does not retroactively change an already published release image.
 
 ## Deployment procedure
 
@@ -84,7 +86,7 @@ Verify the deployment:
 
 ```bash
 sudo docker compose ps
-curl -s http://127.0.0.1:8000/health
+curl --fail --silent --show-error http://127.0.0.1:8000/health
 sudo docker ps --format 'table {{.Names}}\t{{.Image}}'
 ```
 
@@ -94,10 +96,10 @@ Verify runtime controls after deployment:
 
 ```bash
 sudo docker inspect "$(sudo docker compose ps -q app)" \
-  --format 'User={{.Config.User}} ReadOnly={{.HostConfig.ReadonlyRootfs}} CapDrop={{json .HostConfig.CapDrop}} SecurityOpt={{json .HostConfig.SecurityOpt}}'
+  --format 'User={{.Config.User}} ReadOnly={{.HostConfig.ReadonlyRootfs}} CapDrop={{json .HostConfig.CapDrop}} SecurityOpt={{json .HostConfig.SecurityOpt}} Restart={{.HostConfig.RestartPolicy.Name}} Init={{.HostConfig.Init}} Tmpfs={{json .HostConfig.Tmpfs}}'
 ```
 
-The application should run as a non-root user with a read-only root filesystem, all capabilities dropped, and no new privileges.
+The application should run as a non-root user with a read-only root filesystem, all capabilities dropped, no new privileges, the `unless-stopped` restart policy, init enabled, and the bounded `/tmp` mount shown in the baseline.
 
 ## Caddy and Content Security Policy
 
@@ -171,13 +173,28 @@ After deployment, verify all of the following:
 16. The social preview image returns HTTP 200 for both normal requests and the `Twitterbot/1.0` user agent.
 17. The homepage includes `/static/landing.css` and the intended landing-page layout renders correctly.
 
+## Operational monitoring and logs
+
+Checkmk monitors the public HTTPS homepage and application health endpoint from outside the hosting environment. These are separate service-level checks. Verify that both return to OK after deployments and that notification routing remains effective. See [Maintenance](MAINTENANCE.md) for validation records and review requirements.
+
+Use read-only systemd, journal, and container log checks to investigate failures. Formal production logging and retention improvements are tracked separately in [#31](https://github.com/casual-loops/domain-doctor/issues/31); the development Compose log rotation settings do not establish the live production policy.
+
 ## Rollback
 
-If the new application version fails validation, restore the backed-up `compose.yaml` (including the previous image and runtime settings) and recreate the application service:
+If the new application version fails validation, review and restore the backed-up production Compose configuration, including the previous versioned image and compatible runtime settings. Verify that the retained image is available before recreating the application. For example, from the production deployment directory:
 
 ```bash
-sudo docker compose pull app
-sudo docker compose up -d app
+sudo docker compose config --quiet
+sudo docker compose images
+sudo docker image ls ghcr.io/casual-loops/domain-doctor
 ```
 
-If a Caddy configuration change causes a problem, restore the previous Caddyfile backup, validate it, and reload Caddy.
+If the intended rollback image is present locally, recreate the service without pulling a new image:
+
+```bash
+sudo docker compose up -d --pull never app
+```
+
+If it is absent, pull the intended versioned image and then recreate the service. Do not substitute the moving `latest` or `main` tag. Verify the resulting version, health endpoint, HTTPS behavior, and runtime controls using the deployment validation above. Reassess security and known defects before reverting to an older release; roll forward to a corrected release when practical.
+
+If a Caddy configuration change causes a problem, restore the previous Caddyfile backup, validate it, and reload Caddy. A retained image is a rollback candidate, not evidence of a completed restoration test. Independent recovery and backup improvements are tracked in [#32](https://github.com/casual-loops/domain-doctor/issues/32).
