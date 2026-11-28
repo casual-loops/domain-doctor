@@ -84,6 +84,14 @@ References:
 
 Remaining Debian package vulnerabilities without available remediation must be monitored through scheduled security scans and reviewed when package updates become available.
 
+### November 2026 maintenance disposition
+
+The published v1.3.3 image was scanned on November 28, 2026. The maintenance record reports no critical findings and no high-severity Debian findings with an available fix. Remaining unfixed upstream package findings are not treated as remediated or categorically inapplicable. They remain subject to scheduled scanning, applicability review, and remediation when fixes become available. The hardened runtime reduces exposure but does not establish immunity from package vulnerabilities.
+
+The setuptools finding is handled separately through the conditional exception above. The exception is limited to the specific CVE, Python package type, severity, and installed version, and is permitted only after the image passes the absence checks. It expires after February 28, 2027. The complete scan report remains available as a workflow artifact when the workflow runs.
+
+Review the exception and upstream findings monthly and reassess sooner when fixes or relevant advisories become available. The security workflow configuration has been reviewed against this policy; successful execution of the new workflow remains to be confirmed through CI before the maintenance documentation branch is merged.
+
 Detailed applicability assessments, operational risk decisions, and sensitive infrastructure information must be maintained privately.
 
 ## Dependency Management
