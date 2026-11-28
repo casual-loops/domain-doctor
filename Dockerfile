@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.13-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
@@ -6,15 +6,20 @@ ENV PIP_NO_CACHE_DIR=1
 
 WORKDIR /app
 
+# Apply available operating system security updates.
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create an unprivileged application user.
 RUN addgroup --system app \
     && adduser --system --ingroup app app
 
 COPY requirements.txt .
-
 COPY LICENSE ./LICENSE
 
-RUN python -m pip install --upgrade pip \
-    && python -m pip install -r requirements.txt
+RUN python -m pip install --no-cache-dir pip==26.3 \
+    && python -m pip install --require-hashes -r requirements.txt
 
 COPY app ./app
 
