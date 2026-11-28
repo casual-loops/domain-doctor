@@ -94,6 +94,14 @@ Review the exception and upstream findings monthly and reassess sooner when fixe
 
 Detailed applicability assessments, operational risk decisions, and sensitive infrastructure information must be maintained privately.
 
+## Backup and Recovery
+
+Before infrastructure changes, preserve relevant production configuration, restrict backup access, and verify archive integrity. Retain the currently deployed versioned container image and at least one previously validated release as a rollback candidate. Application source and versioned releases are maintained in the repository and container registry.
+
+During the November 2026 maintenance cycle, local configuration backup creation, permissions, and archive integrity were recorded as validated. The operator also confirmed that the current and previous application release images remain locally available. Image availability establishes a rollback option, not proof of successful restoration. A full recovery exercise was not performed as part of this review.
+
+Local backups and retained images do not provide independent disaster recovery from loss of the hosting environment. Further backup automation and recovery validation are tracked in [#32](https://github.com/casual-loops/domain-doctor/issues/32), and image retention improvements are tracked in [#33](https://github.com/casual-loops/domain-doctor/issues/33). Keep backup contents, storage locations, and detailed recovery arrangements private.
+
 ## Dependency Management
 
 Dependabot monitors Python dependencies, Docker base images, and GitHub Actions dependencies.
