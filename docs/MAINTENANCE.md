@@ -21,6 +21,32 @@ Establish a consistent preventive maintenance process to preserve the security, 
 
 Critical security advisories should be assessed outside the scheduled maintenance cycle when necessary.
 
+## External Availability Monitoring
+
+External production application availability is monitored from outside the production hosting environment using agentless Checkmk HTTPS checks. A logical application host represents the service independently of the underlying infrastructure.
+
+The monitoring configuration includes two distinct service checks:
+
+- **Website Availability:** Verifies that the public HTTPS website responds as expected.
+- **Application Health:** Verifies that the application health endpoint responds as expected.
+
+Application availability is evaluated at the service level rather than inferred from the logical host state. These checks complement, rather than replace, infrastructure monitoring.
+
+### Implementation Validation
+
+Recorded November 28, 2026:
+
+- [x] Logical application host created.
+- [x] Website Availability check reports OK.
+- [x] Application Health check reports OK.
+- [x] External HTTPS monitoring operational.
+- [x] No additional production agent or firewall configuration required.
+- [ ] Independent notification delivery validation.
+
+The monitoring checks are operational. Notification delivery remains unverified and is a separate acceptance activity. Verify effective notification routing and actual problem and recovery delivery for both services using a controlled test that does not disrupt production.
+
+Review service state, effective notification routing, and any outstanding monitoring exceptions during preventive maintenance. Configuration standards and repeatable onboarding procedures are maintained in the [homelab infrastructure repository](https://github.com/casual-loops/homelab-infrastructure). Live monitoring destinations, credentials, and sensitive topology must remain outside public documentation.
+
 ## Vulnerability Management
 
 Vulnerability findings must be assessed based on severity, remediation availability, component applicability, runtime exposure, and existing security controls.
