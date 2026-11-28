@@ -49,6 +49,12 @@ The monitoring checks and notification delivery are operational. On November 28,
 
 Review service state, effective notification routing, and any outstanding monitoring exceptions during preventive maintenance. Configuration standards and repeatable onboarding procedures are maintained in the [homelab infrastructure repository](https://github.com/casual-loops/homelab-infrastructure). Live monitoring destinations, credentials, and sensitive topology must remain outside public documentation.
 
+## Production Operational Health
+
+The November 28, 2026 production review confirmed zero failed systemd units, no system journal errors in the final one-hour window, and no Caddy warnings or higher in the reviewed 24-hour window. The v1.3.3 container was healthy and the reviewed application log sample contained only HTTP 200 responses. Historical PAM errors did not recur during the final observation window.
+
+This establishes a point-in-time operational health baseline rather than continuous error-free operation. Formal production logging and retention standards remain deferred to [#31](https://github.com/casual-loops/domain-doctor/issues/31). Keep sensitive logs and operational configuration details private.
+
 ## Vulnerability Management
 
 Vulnerability findings must be assessed based on severity, remediation availability, component applicability, runtime exposure, and existing security controls.
@@ -90,7 +96,7 @@ The published v1.3.3 image was scanned on November 28, 2026. The maintenance rec
 
 The setuptools finding is handled separately through the conditional exception above. The exception is limited to the specific CVE, Python package type, severity, and installed version, and is permitted only after the image passes the absence checks. It expires after February 28, 2027. The complete scan report remains available as a workflow artifact when the workflow runs.
 
-Review the exception and upstream findings monthly and reassess sooner when fixes or relevant advisories become available. The security workflow configuration has been reviewed against this policy; successful execution of the new workflow remains to be confirmed through CI before the maintenance documentation branch is merged.
+Review the exception and upstream findings monthly and reassess sooner when fixes or relevant advisories become available. The security workflow configuration has been reviewed against this policy; successful execution of the new workflow remains to be confirmed through CI before the preventive maintenance branch is merged.
 
 Detailed applicability assessments, operational risk decisions, and sensitive infrastructure information must be maintained privately.
 
@@ -101,6 +107,12 @@ Before infrastructure changes, preserve relevant production configuration, restr
 During the November 2026 maintenance cycle, local configuration backup creation, permissions, and archive integrity were recorded as validated. The operator also confirmed that the current and previous application release images remain locally available. Image availability establishes a rollback option, not proof of successful restoration. A full recovery exercise was not performed as part of this review.
 
 Local backups and retained images do not provide independent disaster recovery from loss of the hosting environment. Further backup automation and recovery validation are tracked in [#32](https://github.com/casual-loops/domain-doctor/issues/32), and image retention improvements are tracked in [#33](https://github.com/casual-loops/domain-doctor/issues/33). Keep backup contents, storage locations, and detailed recovery arrangements private.
+
+## Documentation and Deployment Baseline
+
+The [README](../README.md) describes development and application capabilities. The [Production Deployment Guide](PRODUCTION.md) defines the separate versioned production runtime and validation procedure. The repository development Compose settings (including log rotation) must not be assumed to represent the live production configuration. Changes to the Dockerfile and CI on the preventive maintenance branch apply to subsequent builds and do not retroactively modify the published v1.3.3 image.
+
+The current release and loopback-only port binding were confirmed from the production container inventory. Full live runtime control reconciliation requires checking the active container against the documented production baseline. Retain only sanitized validation results in the public repository.
 
 ## Dependency Management
 
