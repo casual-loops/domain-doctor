@@ -97,22 +97,48 @@ jobs:
 
       - name: Evaluate vulnerability policy
         run: |
-          jq '[
-            .Results[]?.Vulnerabilities[]? |
+          REPORT="$RUNNER_TEMP/domain-doctor-security/vulnerabilities.json"
+          BLOCKING="$RUNNER_TEMP/domain-doctor-security/blocking-findings.json"
+
+          jq -e '.Results | type == "array" and length > 0' "$REPORT"
+
+          SETUPTOOLS_EXCEPTION=false
+
+          # Temporary exception, review by February 28, 2027.
+          if [[ "$(date -u +%F)" < "2027-03-01" ]]; then
+            if docker run --rm --network none \
+              --entrypoint python domain-doctor:security \
+              -c 'import importlib.util, pathlib, sysconfig; assert importlib.util.find_spec("setuptools") is None; assert not list(pathlib.Path(sysconfig.get_path("purelib")).rglob("package_index.py"))'; then
+              SETUPTOOLS_EXCEPTION=true
+            fi
+          fi
+
+          jq --argjson exception "$SETUPTOOLS_EXCEPTION" '[
+            .Results[]? |
+            .Type as $type |
+            .Vulnerabilities[]? |
             select(
               .Severity == "CRITICAL" or
               (
                 .Severity == "HIGH" and
                 (.FixedVersion // "") != ""
               )
+            ) |
+            select(
+              (
+                $exception and
+                $type == "python-pkg" and
+                .Severity == "HIGH" and
+                .VulnerabilityID == "CVE-2025-47273" and
+                .PkgName == "setuptools" and
+                .InstalledVersion == "70.3.0"
+              ) | not
             )
-          ]' "$RUNNER_TEMP/domain-doctor-security/vulnerabilities.json" \
-            > "$RUNNER_TEMP/domain-doctor-security/blocking-findings.json"
+          ]' "$REPORT" > "$BLOCKING"
 
-          cat "$RUNNER_TEMP/domain-doctor-security/blocking-findings.json"
-
-          jq -e 'length == 0' \
-            "$RUNNER_TEMP/domain-doctor-security/blocking-findings.json"
+          echo "Setuptools exception applicable: $SETUPTOOLS_EXCEPTION"
+          cat "$BLOCKING"
+          jq -e 'length == 0' "$BLOCKING"
 
       - name: Upload security reports
         if: always()
