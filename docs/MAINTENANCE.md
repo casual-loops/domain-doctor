@@ -96,7 +96,7 @@ The published v1.3.3 image was scanned on November 28, 2026. The maintenance rec
 
 The setuptools finding is handled separately through the conditional exception above. The exception is limited to the specific CVE, Python package type, severity, and installed version, and is permitted only after the image passes the absence checks. It expires after February 28, 2027. The complete scan report remains available as a workflow artifact when the workflow runs.
 
-Review the exception and upstream findings monthly and reassess sooner when fixes or relevant advisories become available. The security workflow configuration has been reviewed against this policy; successful execution of the new workflow remains to be confirmed through CI before the preventive maintenance branch is merged.
+Review the exception and upstream findings monthly and reassess sooner when fixes or relevant advisories become available. The security workflow configuration has been reviewed against this policy. Successful execution of the new workflow is a required CI validation step before merging the preventive maintenance branch; consult the associated pull request for execution results.
 
 Detailed applicability assessments, operational risk decisions, and sensitive infrastructure information must be maintained privately.
 
@@ -112,7 +112,15 @@ Local backups and retained images do not provide independent disaster recovery f
 
 The [README](../README.md) describes development and application capabilities. The [Production Deployment Guide](PRODUCTION.md) defines the separate versioned production runtime and validation procedure. The repository development Compose settings (including log rotation) must not be assumed to represent the live production configuration. Changes to the Dockerfile and CI on the preventive maintenance branch apply to subsequent builds and do not retroactively modify the published v1.3.3 image.
 
-The current release and loopback-only port binding were confirmed from the production container inventory. Full live runtime control reconciliation requires checking the active container against the documented production baseline. Retain only sanitized validation results in the public repository.
+The current release and loopback-only port binding were confirmed from the production container inventory. On November 28, 2026, the operator verified all documented runtime controls on the active v1.3.3 container: unprivileged `app` user, read-only root filesystem, all Linux capabilities dropped, no new privileges, `unless-stopped` restart policy, init enabled, and the bounded `/tmp` mount with `rw,noexec,nosuid,nodev,size=64m`. The documented production runtime baseline matches the supplied inspection results. Retain only sanitized validation results in the public repository.
+
+## November 2026 Preventive Maintenance Summary
+
+The November 28, 2026 maintenance cycle established a validated production baseline on v1.3.3. Host and infrastructure maintenance, application deployment, dependency and container security assessment, regression testing (75 tests passed), external availability and notification validation, production log review, local recovery baseline review, and runtime documentation reconciliation are recorded in [#27](https://github.com/casual-loops/domain-doctor/issues/27).
+
+Remaining risks and limitations include unpatched upstream package findings, the conditional setuptools scanner exception, and the absence of a validated independent disaster recovery capability. The exception has a defined review deadline and upstream findings remain subject to scheduled review. A full recovery exercise was not performed. The previous release image is a rollback candidate, not a tested restore or a current security baseline.
+
+Operational improvements are tracked separately in issues [#31](https://github.com/casual-loops/domain-doctor/issues/31) through [#37](https://github.com/casual-loops/domain-doctor/issues/37). A further application release is not planned solely for these documentation and preventive maintenance changes; build and workflow changes will apply to subsequent builds. Successful CI validation and maintainer review are required before merging the branch and closing the maintenance issue.
 
 ## Dependency Management
 
